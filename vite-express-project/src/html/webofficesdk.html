@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WPS WebOffice Demo</title>
+  <style>
+    #weboffice {
+      width: 100vw;
+      height: 100vh;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="weboffice">
+
+  </div>
+  <script src="./open-jssdk-v0.0.13.umd.js"></script>
+  <script>
+    function sdk(url) {
+      console.log("url", url)
+      // 获取 token 函数
+      window.onload = async function () {
+
+        const refreshToken = () => {
+          // 自身业务处理...
+
+          const sdk = '1'
+          // 可以返回 Promise 或者 return { token, timeout }
+          return Promise.resolve({
+            token: "cuiruiyan", // 必需：你需要设置的 token
+            timeout: 10 * 60 * 1000, //  必需：token 超时时间，单位为毫秒，示例为 10 分钟
+          });
+        };
+
+        const jssdk = OpenSDK.config({
+          url: url,
+          //+ '&_w_tokentype=1', // 该地址需要对接方服务端提供，形如 https://wwo.wps.cn/office/p/xxx
+          mount: document.querySelector('#weboffice'),
+
+        })
+
+        jssdk.setToken({
+          token: 'cuiruiyan', // 根据自身的业务需求，通过异步请求或者模板输出的方式，取得 token
+          timeout: 10 * 60 * 1000, // token 超时时间，可配合 refreshToken 配置函数使用，在超时前刷新 token
+          //refreshToken: refreshToken,
+        });
+
+        jssdk.ApiEvent.AddApiEventListener('fileOpen', (data) => {
+          console.log('打开文档成功: ', data)
+        })
+
+        await jssdk.ready();
+        //onsole.log(jssdk.Application)
+        const app = jssdk.Application;
+
+        // 将当前文档的编辑状态切换成修订模式
+        app.ActiveDocument.TrackRevisions = true;
+
+        //修订置灰
+        const moreMenus = await app.CommandBars('ReviewTrackChanges');
+        moreMenus.Enabled = false;
+
+        //隐藏历史版本
+        const moreMenus1 = await app.CommandBars('HistoryVersion');
+        moreMenus1.Visible = false;
+
+        // 通过 CommandBar 的 Controls 对象，可获取到对应类型的内容集合，从而做新增操作或者获取到具体内容进行操作
+        // 定制元素对象：【开始 Tab】
+        const controls = await app.CommandBars('StartTab').Controls;
+
+        // 新增按钮型定制元素
+        const controlButton = await controls.Add(1);
+        controlButton.Caption = '按钮';
+        controlButton.OnAction = () => {
+          const div = document.createElement('div');
+          div.innerHTML = `
+                <div style="
+                  position:fixed;
+                  top:50%;
+                  left:50%;
+                  transform:translate(-50%, -50%);
+                  background:#fff;
+                  padding:20px;
+                  border:1px solid #ccc;
+                  z-index:9999;
+                ">
+                  <p>您好</p>
+                  <button onclick="this.parentNode.parentNode.remove()">关闭</button>
+                </div>
+              `;
+          document.body.appendChild(div);
+        };
+
+        //评论
+        const comments = await app.ActiveDocument.Comments;
+        await comments.Add({
+          Range: {
+            Start: 0,
+            End: 9,
+          },
+          Text: 'WebOffice 评论',
+        });
+
+        // //await jssdk.ready();
+
+        // const totalPages = await jssdk.Application.ActiveDocument.Range.Information(
+        //   jssdk.Application.Enum.WdInformation.wdNumberOfPagesInDocument
+        // );
+
+        //下拉框
+        // 添加 1 个定制元素：下拉框
+        const control = await controls.Add(10);
+        control.Caption = '测试按钮';
+
+        // 获取下拉框
+        const popupControls = await control.Controls;
+
+        // 新增下拉框内定制元素
+        const button = await popupControls.Add(1);
+        button.Caption = '跳转';
+        button.OnAction = () => {
+          const div = document.createElement('div');
+          div.innerHTML = `
+                <div style="
+                  position:fixed;
+                  top:50%;
+                  left:50%;
+                  transform:translate(-50%, -50%);
+                  background:#fff;
+                  padding:20px;
+                  border:1px solid #ccc;
+                  z-index:9999;
+                ">
+                  <p>您好</p>
+                  <button onclick="this.parentNode.parentNode.remove()">关闭</button>
+                </div>
+              `;
+          document.body.appendChild(div);
+        };
+
+
+      }
+
+    }
+
+    const filelike = localStorage.getItem('link')
+    if (filelike != null) {
+      sdk(filelike)
+    } else {
+      console.log('localStorage 为空')
+    }
+  </script>
+</body>
+
+</html>

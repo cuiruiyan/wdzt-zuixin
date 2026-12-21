@@ -1,0 +1,1148 @@
+<!-- 初版 -->
+<!-- <!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>File Upload</title>
+
+</head>
+
+<body>
+
+  <form id="uploadForm" enctype="multipart/form-data">
+    <input type="file" name="file" id="fileInput" />
+    <label for="file_id">请输入文件id:</label>
+    <input type="text" id="file_id" name="file_id">
+    <label for="filename">是否时本地文件:</label>
+    <input type="text" id="filename" name="filename">
+    <button type="submit">上传文件</button>
+    <label for="type">文件转换:</label>
+    <select id="type" name="type">
+      <option value="" disabled selected>请选择目标格式</option>
+      <option value="pdf">pdf</option>
+      <option value="wps">wps</option>
+      <option value="docx">docx</option>
+      <option value="dotx">dotx</option>
+    </select>
+    <button id="edit">编辑链接</button>
+    <button id="preview">预览链接</button>
+    <button id="operate" onclick="convertpreview()">添加水印</button>
+    <button id="wrapheader" onclick="convertpreview()">书签套用</button>
+
+
+    <div id="popupDiv">
+      <p>文档转换</p>
+      <button id='convert' onclick="convertpreview()">确定</button>
+      <button onclick="closePopup()">取消</button>
+      <button id="download">下载文件</button>
+    </div>
+
+
+    <div id="convertpreview">
+      <p>预览文件</p>
+      <label for="convertfile">是否时本地文件:</label>
+      <input type="text" id="convertfile" name="convertfile">
+      <label for="format">格式处理类型:</label>
+      <input type="text" id="format" name="format">
+      <button id='convertpreviewone' onclick="closepreview()">预览文件</button>
+      <button onclick="closepreview()">取消</button>
+    </div>
+  </form>
+
+  <!-- <div id="operatepreview">
+    <p>预览文件</p>
+    <label for="convertfile">是否时本地文件:</label>
+    <input type="text" id="convertfile" name="convertfile">
+    <button id='convert'>预览文件</button>
+    <button onclick="closeoperate()">取消</button>
+  </div> -->
+<style>
+  select {
+    padding: 4px;
+    font-size: 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    background-color: white;
+    color: black;
+  }
+
+  select:focus {
+    outline: none;
+    border: 1px solid #007BFF;
+  }
+
+  #popupDiv {
+    display: none;
+    /* 初始状态下隐藏 */
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background-color: white;
+    border: 1px solid black;
+    padding: 20px;
+    z-index: 1000;
+  }
+
+
+  #convertpreview {
+    display: none;
+    /* 初始状态下隐藏 */
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background-color: white;
+    border: 1px solid black;
+    padding: 20px;
+    z-index: 1000;
+  }
+
+  #operatepreview {
+    display: none;
+    /* 初始状态下隐藏 */
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background-color: white;
+    border: 1px solid black;
+    padding: 20px;
+    z-index: 1000;
+  }
+</style>
+
+<script>
+  //上传文件
+  document.getElementById('uploadForm').addEventListener('submit', function (event) {
+    event.preventDefault();
+    // const file_id = document.getElementById('file_id').value;
+    const formData = new FormData(this);
+    const file =
+      //console.log('1111', formData.getAll(file_id))
+
+      fetch('/api/upload', {
+        method: 'POST',
+        body: formData
+      })
+        .then(response => response.json())
+        .then(data => console.log(data))
+        .catch(error => console.error('Error:', error));
+  });
+
+  //编辑跳转
+  document.getElementById('edit').addEventListener('click', function (event) {
+    event.preventDefault(); // 阻止表单默认提交行为
+    const query = document.getElementById('file_id').value;
+    //fetch 语句是用来发送一个 GET 请求到服务器端的 /edithtml 路径，并将查询参数file_id设置为你提供的 query 变量
+    fetch('/edithtml?file_id=' + encodeURIComponent(query), { // 将数据编码为URL组件
+      method: 'GET'
+    })
+      .then(response => response.json())
+      .then(data => {
+        // console.log(data)
+        localStorage.setItem('link', data.data.link)
+        //console.log('link', data.data.link)
+        window.open('webofficesdk.html', '_blank')
+
+      })
+      .catch(error => console.error('Error:', error));
+  });
+
+  //预览跳转
+  document.getElementById('preview').addEventListener('click', function (event) {
+    event.preventDefault(); // 阻止表单默认提交行为
+    const query = document.getElementById('file_id').value;
+    const bool = document.getElementById('filename').value;
+    //fetch 语句是用来发送一个 GET 请求到服务器端的 /edithtml 路径，并将查询参数file_id设置为你提供的 query 变量
+    fetch('/previewhtml?file_id=' + encodeURIComponent(query) + '&bool=' + encodeURIComponent(bool), { // 将数据编码为URL组件
+      method: 'GET'
+    })
+      .then(response => response.json())
+      .then(data => {
+        // console.log('111', data.link)
+        //window.open(data.data.link, '_blank')
+        localStorage.setItem('link', data.data.link)
+        //console.log('link', data.data.link)
+        window.open('webofficesdk.html', '_blank')
+
+      })
+      .catch(error => console.error('Error:', error));
+  });
+
+  // 获取select元素
+  var selectElement = document.getElementById('type');
+  // 添加事件监听器
+  selectElement.addEventListener('change', function () {
+    // 获取所选的值
+    var selectedValue = this.value;
+    // 如果选择了非空值，则显示弹出div
+    if (selectedValue) {
+      document.getElementById('popupDiv').style.display = 'block';
+    } else {
+      // 如果选择的是默认值，则隐藏弹出div
+      document.getElementById('popupDiv').style.display = 'none';
+    }
+  });
+
+  //显示operatepreview模块
+  // function revealoperate() {
+  //   document.getElementById('convertpreview').style.display = 'block';
+  // }
+
+  //显示convertpreview模块，并且隐藏popupDiv模块
+  function convertpreview() {
+    document.getElementById('popupDiv').style.display = 'none';
+    document.getElementById('convertpreview').style.display = 'block';
+  }
+
+  //隐藏convertpreview div模块
+  function closepreview() {
+    // 隐藏弹出div
+    document.getElementById('convertpreview').style.display = 'none';
+  }
+
+  //藏popupDiv模块
+  function closePopup() {
+    // 隐藏弹出div
+    document.getElementById('popupDiv').style.display = 'none';
+  }
+
+  //隐藏operatepreview模块
+  // function closeoperate() {
+  //   // 隐藏弹出div
+  //   document.getElementById('operatepreview').style.display = 'none';
+  // }
+
+
+  //格式转换
+  document.getElementById('convert').addEventListener('click', function (event) {
+    event.preventDefault(); // 阻止表单默认提交行为
+    const query = document.getElementById('file_id').value;
+    //这行代码通常出现在HTML表单元素的上下文中，用于创建一个 FormData 对象。这个对象可以用来轻松地收集表单中的所有数据，以便通过AJAX请求发送到服务器，或者以其他方式处理这些数据。
+    const form = document.getElementById('uploadForm')
+    const formData = new FormData(form);
+    //fetch 语句是用来发送一个 GET 请求到服务器端的 /edithtml 路径，并将查询参数file_id设置为你提供的 query 变量
+    fetch('/convert?file_id=' + encodeURIComponent(query), { // 将数据编码为URL组件
+      method: 'POST',
+      body: formData
+    })
+      .then(response => response.json())
+      .then(data => {
+        console.log(data)
+        //将data传递给另一个后端API
+        sendToSecondEndpoint(data)
+      })
+      .catch(error => console.error('Error:', error));
+  });
+
+  //内容处理
+  document.getElementById('operate').addEventListener('click', function (event) {
+    event.preventDefault(); // 阻止表单默认提交行为
+    const query = document.getElementById('file_id').value;
+    //这行代码通常出现在HTML表单元素的上下文中，用于创建一个 FormData 对象。这个对象可以用来轻松地收集表单中的所有数据，以便通过AJAX请求发送到服务器，或者以其他方式处理这些数据。
+    const form = document.getElementById('uploadForm')
+    const formData = new FormData(form);
+    //fetch 语句是用来发送一个 GET 请求到服务器端的 /edithtml 路径，并将查询参数file_id设置为你提供的 query 变量
+    fetch('/operate?file_id=' + encodeURIComponent(query), { // 将数据编码为URL组件
+      method: 'POST',
+      body: formData
+    })
+      .then(response => response.json())
+      .then(data => {
+        console.log(data)
+        //将data传递给另一个后端API
+        sendToSecondEndpoint(data)
+      })
+      .catch(error => console.error('Error:', error));
+  });
+
+  //书签套用
+  document.getElementById('wrapheader').addEventListener('click', function (event) {
+    event.preventDefault(); // 阻止表单默认提交行为
+    const query = document.getElementById('file_id').value;
+    //这行代码通常出现在HTML表单元素的上下文中，用于创建一个 FormData 对象。这个对象可以用来轻松地收集表单中的所有数据，以便通过AJAX请求发送到服务器，或者以其他方式处理这些数据。
+    const form = document.getElementById('uploadForm')
+    const formData = new FormData(form);
+    //fetch 语句是用来发送一个 GET 请求到服务器端的 /edithtml 路径，并将查询参数file_id设置为你提供的 query 变量
+    fetch('/wrapheader?file_id=' + encodeURIComponent(query), { // 将数据编码为URL组件
+      method: 'POST',
+      body: formData
+    })
+      .then(response => response.json())
+      .then(data => {
+        console.log(data)
+        //将data传递给另一个后端API
+        sendToSecondEndpoint(data)
+      })
+      .catch(error => console.error('Error:', error));
+  });
+  //格式处理预览链接
+  function sendToSecondEndpoint(data) {
+    //格式转换文件预览
+    document.getElementById('convertpreviewone').addEventListener('click', function (event) {
+      event.preventDefault(); // 阻止表单默认提交行为
+      const query = document.getElementById('file_id').value;
+      const convertfile = document.getElementById('convertfile').value;
+      const type = document.getElementById('type').value;
+      const format = document.getElementById('format').value;
+      //这行代码通常出现在HTML表单元素的上下文中，用于创建一个 FormData 对象。这个对象可以用来轻松地收集表单中的所有数据，以便通过AJAX请求发送到服务器，或者以其他方式处理这些数据。
+      const form = document.getElementById('uploadForm')
+      const formData = new FormData(form);
+      //const queryParams = new URLSearchParams(data.data.download_id)
+      // console.log(queryParams)
+      //fetch 语句是用来发送一个 GET 请求到服务器端的 /edithtml 路径，并将查询参数file_id设置为你提供的 query 变量
+      fetch(`/previewhtml?file_id=${query}&download_id=${data.data.download_id}&convertfile=${convertfile}&type=${type}&format=${format}`, { // 将数据编码为URL组件
+        method: 'GET',
+      })
+        .then(response => response.json())
+        .then(data => {
+          console.log(data)
+          window.open(data.data.link, '_blank')
+        })
+        .catch(error => console.error('Error:', error));
+    });
+  }
+
+      // //下载文件
+      // document.getElementById('download').addEventListener('click', function (event) {
+      //   event.preventDefault(); // 阻止表单默认提交行为
+      //   const query = document.getElementById('file_id').value;
+      //   //const type = document.getElementById('type').value;
+      //   //这行代码通常出现在HTML表单元素的上下文中，用于创建一个 FormData 对象。这个对象可以用来轻松地收集表单中的所有数据，以便通过AJAX请求发送到服务器，或者以其他方式处理这些数据。
+      //   //const form = document.getElementById('uploadForm')
+      //   //const formData = new FormData(form);
+      //   //fetch 语句是用来发送一个 GET 请求到服务器端的 /edithtml 路径，并将查询参数file_id设置为你提供的 query 变量
+      //   fetch('/ConvertDownload', { // 将数据编码为URL组件
+      //     method: 'GET'
+      //   })
+      //     .then(response => response.json())
+      //     .then(data => {
+      //       console.log(data)
+      //       //window.open(data.data.link, '_blank')
+      //     })
+      //     .catch(error => console.error('Error:', error));
+      // });
+
+
+
+
+</script>
+</body>
+
+</html> -->
+
+<!-- 版本1 -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>文档处理工作台</title>
+  <style>
+    :root {
+      --bg1: #eef4ff;
+      --bg2: #f7f9fc;
+      --card: rgba(255, 255, 255, 0.88);
+      --card-border: rgba(255, 255, 255, 0.7);
+      --text-main: #1f2937;
+      --text-sub: #6b7280;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --success: #10b981;
+      --success-hover: #059669;
+      --warning: #f59e0b;
+      --warning-hover: #d97706;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --secondary: #64748b;
+      --secondary-hover: #475569;
+      --shadow: 0 20px 40px rgba(79, 70, 229, 0.10);
+      --radius-xl: 20px;
+      --radius-lg: 14px;
+      --radius-md: 12px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at top left, #dbeafe 0%, transparent 28%),
+        radial-gradient(circle at top right, #ede9fe 0%, transparent 26%),
+        linear-gradient(180deg, var(--bg1), var(--bg2));
+      min-height: 100vh;
+    }
+
+    .page {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 36px 20px 48px;
+    }
+
+    .hero {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .hero-left h1 {
+      margin: 0;
+      font-size: 34px;
+      line-height: 1.15;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .hero-left p {
+      margin: 10px 0 0;
+      font-size: 15px;
+      line-height: 1.7;
+      color: var(--text-sub);
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(79, 70, 229, 0.08);
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .hero-badge::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--primary);
+      box-shadow: 0 0 0 6px rgba(79, 70, 229, 0.12);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 22px;
+    }
+
+    .panel {
+      background: var(--card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--card-border);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 22px 24px 14px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .panel-desc {
+      margin: 8px 0 0;
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--text-sub);
+    }
+
+    .panel-body {
+      padding: 22px 24px 24px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .field label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #374151;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      height: 46px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 14px;
+      padding: 0 14px;
+      font-size: 14px;
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--text-main);
+      transition: 0.2s ease;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+
+    .field input::placeholder {
+      color: #9ca3af;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      outline: none;
+      border-color: rgba(79, 70, 229, 0.5);
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12);
+      background: #fff;
+    }
+
+    .field-full {
+      grid-column: 1 / -1;
+    }
+
+    .action-block {
+      margin-top: 10px;
+    }
+
+    .action-title {
+      margin: 0 0 12px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .button-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      min-height: 46px;
+      padding: 0 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, opacity 0.16s ease;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .btn-primary {
+      color: #fff;
+      background: linear-gradient(135deg, var(--primary), #6366f1);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, var(--primary-hover), #4f46e5);
+    }
+
+    .btn-success {
+      color: #fff;
+      background: linear-gradient(135deg, var(--success), #34d399);
+    }
+
+    .btn-success:hover {
+      background: linear-gradient(135deg, var(--success-hover), #10b981);
+    }
+
+    .btn-warning {
+      color: #fff;
+      background: linear-gradient(135deg, var(--warning), #fbbf24);
+    }
+
+    .btn-warning:hover {
+      background: linear-gradient(135deg, var(--warning-hover), #f59e0b);
+    }
+
+    .btn-secondary {
+      color: #fff;
+      background: linear-gradient(135deg, var(--secondary), #94a3b8);
+    }
+
+    .btn-secondary:hover {
+      background: linear-gradient(135deg, var(--secondary-hover), #64748b);
+    }
+
+    .btn-danger {
+      color: #fff;
+      background: linear-gradient(135deg, var(--danger), #f87171);
+    }
+
+    .btn-danger:hover {
+      background: linear-gradient(135deg, var(--danger-hover), #ef4444);
+    }
+
+    .upload-btn {
+      width: 100%;
+      margin-top: 8px;
+      height: 50px;
+      font-size: 15px;
+    }
+
+    .info-cards {
+      display: grid;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .info-card {
+      padding: 16px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .info-card .label {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+    }
+
+    .info-card .value {
+      font-size: 15px;
+      font-weight: 700;
+      color: #111827;
+      word-break: break-all;
+    }
+
+    .status-box {
+      min-height: 210px;
+      padding: 18px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(248, 250, 252, 0.95), rgba(255, 255, 255, 0.92));
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.65;
+      color: #334155;
+      overflow: auto;
+    }
+
+    .status-title {
+      margin: 0 0 12px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .tips {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(79, 70, 229, 0.06), rgba(59, 130, 246, 0.06));
+      border: 1px solid rgba(99, 102, 241, 0.12);
+    }
+
+    .tips h4 {
+      margin: 0 0 10px;
+      font-size: 14px;
+    }
+
+    .tips ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--text-sub);
+      font-size: 13px;
+      line-height: 1.8;
+    }
+
+    .modal-mask {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(5px);
+      z-index: 999;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.98);
+      width: 460px;
+      max-width: calc(100vw - 28px);
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 22px;
+      box-shadow: 0 30px 80px rgba(15, 23, 42, 0.22);
+      z-index: 1000;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 20px 22px 12px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .modal-header p {
+      margin: 8px 0 0;
+      color: var(--text-sub);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .modal-body {
+      padding: 18px 22px 22px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 8px;
+    }
+
+    .empty-text {
+      color: #94a3b8;
+    }
+
+    @media (max-width: 960px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page {
+        padding: 20px 14px 28px;
+      }
+
+      .hero {
+        flex-direction: column;
+      }
+
+      .hero-left h1 {
+        font-size: 28px;
+      }
+
+      .grid-2,
+      .button-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .panel-header,
+      .panel-body {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .modal-actions {
+        flex-direction: column;
+      }
+
+      .modal-actions button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page">
+    <div class="hero">
+      <div class="hero-left">
+        <h1>文档处理工作台</h1>
+        <p>支持文件上传、在线编辑、预览、格式转换、内容处理与书签套用。<br>页面结构和交互已经整理过，后续继续扩展接口也更方便。</p>
+      </div>
+      <div class="hero-badge">Document Console</div>
+    </div>
+
+    <div class="layout">
+      <!-- 左侧主操作区 -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">基础操作</h2>
+          <p class="panel-desc">先上传文件并填写文件 ID，再执行编辑、预览或文档处理动作。</p>
+        </div>
+
+        <div class="panel-body">
+          <form id="uploadForm" enctype="multipart/form-data">
+            <div class="grid-2">
+              <div class="field field-full">
+                <label for="fileInput">选择文件</label>
+                <input type="file" name="file" id="fileInput" />
+              </div>
+
+              <div class="field">
+                <label for="file_id">文件 ID</label>
+                <input type="text" id="file_id" name="file_id" placeholder="请输入文件 ID" />
+              </div>
+
+              <div class="field">
+                <label for="isLocalFile">是否本地文件</label>
+                <select id="isLocalFile" name="isLocalFile">
+                  <option value="">请选择</option>
+                  <option value="true">是</option>
+                  <option value="false">否</option>
+                </select>
+              </div>
+
+              <div class="field field-full">
+                <label for="type">目标格式</label>
+                <select id="type" name="type">
+                  <option value="">请选择目标格式</option>
+                  <option value="pdf">pdf</option>
+                  <option value="wps">wps</option>
+                  <option value="docx">docx</option>
+                  <option value="dotx">dotx</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-primary upload-btn">上传文件</button>
+
+            <div class="action-block">
+              <div class="action-title">文档访问</div>
+              <div class="button-grid">
+                <button type="button" id="edit" class="btn-success">获取编辑链接</button>
+                <button type="button" id="preview" class="btn-success">获取预览链接</button>
+              </div>
+            </div>
+
+            <div class="action-block">
+              <div class="action-title">文档处理</div>
+              <div class="button-grid">
+                <button type="button" id="openConvertModal" class="btn-warning">文档转换</button>
+                <button type="button" id="operate" class="btn-secondary">添加水印</button>
+                <button type="button" id="wrapheader" class="btn-secondary">书签套用</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- 右侧信息区 -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">执行状态</h2>
+          <p class="panel-desc">这里显示当前最近一次操作结果、返回信息和处理状态。</p>
+        </div>
+
+        <div class="panel-body">
+          <div class="info-cards">
+            <div class="info-card">
+              <div class="label">最近 download_id</div>
+              <div class="value" id="downloadIdText">暂无</div>
+            </div>
+
+            <div class="info-card">
+              <div class="label">最近预览链接</div>
+              <div class="value" id="previewLinkText">暂无</div>
+            </div>
+          </div>
+
+          <h3 class="status-title">日志输出</h3>
+          <div id="statusBox" class="status-box"><span class="empty-text">等待操作...</span></div>
+
+          <div class="tips">
+            <h4>使用建议</h4>
+            <ul>
+              <li>先完成上传，再进行编辑、预览或处理动作。</li>
+              <li>格式转换、加水印、书签套用成功后，再点击转换结果预览。</li>
+              <li>后端返回结构最好统一为 code / msg / data，前端会更稳。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 遮罩 -->
+  <div id="modalMask" class="modal-mask"></div>
+
+  <!-- 弹窗 -->
+  <div id="convertModal" class="modal">
+    <div class="modal-header">
+      <h3>转换结果预览</h3>
+      <p>执行转换、加水印或书签套用后，可在这里补充参数并打开预览结果。</p>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="convertfile">是否本地文件</label>
+        <select id="convertfile">
+          <option value="">请选择</option>
+          <option value="true">是</option>
+          <option value="false">否</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="format">格式处理类型</label>
+        <input type="text" id="format" placeholder="请输入格式处理类型" />
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="closeModal">取消</button>
+        <button type="button" class="btn-warning" id="convert">执行转换</button>
+        <button type="button" class="btn-primary" id="convertpreviewone">预览转换结果</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const uploadForm = document.getElementById('uploadForm');
+    const statusBox = document.getElementById('statusBox');
+    const modalMask = document.getElementById('modalMask');
+    const convertModal = document.getElementById('convertModal');
+    const downloadIdText = document.getElementById('downloadIdText');
+    const previewLinkText = document.getElementById('previewLinkText');
+
+
+    let latestDownloadId = '';
+    let latestPreviewLink = '';
+
+    function setStatus(message, isError = false) {
+      statusBox.textContent = message;
+      statusBox.style.color = isError ? '#b91c1c' : '#334155';
+      statusBox.style.background = isError
+        ? 'linear-gradient(180deg, rgba(254, 242, 242, 0.95), rgba(255,255,255,0.95))'
+        : 'linear-gradient(180deg, rgba(248, 250, 252, 0.95), rgba(255,255,255,0.92))';
+      statusBox.style.borderColor = isError ? 'rgba(239, 68, 68, 0.18)' : 'rgba(148, 163, 184, 0.18)';
+    }
+
+    function updateSideInfo() {
+      downloadIdText.textContent = latestDownloadId || '暂无';
+      previewLinkText.textContent = latestPreviewLink || '暂无';
+    }
+
+    function getFileId() {
+      return document.getElementById('file_id').value.trim();
+    }
+
+    function openModal() {
+      modalMask.style.display = 'block';
+      convertModal.style.display = 'block';
+    }
+
+    function closeModal() {
+      modalMask.style.display = 'none';
+      convertModal.style.display = 'none';
+    }
+
+    async function requestJson(url, options = {}) {
+      const response = await fetch(url, options);
+
+      if (!response.ok) {
+        throw new Error(`请求失败: ${response.status}`);
+      }
+
+      return await response.json();
+    }
+
+    async function handleOpenSdk(url) {
+      const data = await requestJson(url, { method: 'GET' });
+      const link = data?.data?.link;
+
+      if (!link) {
+        throw new Error('后端未返回 link');
+      }
+
+      latestPreviewLink = link;
+      updateSideInfo();
+
+      localStorage.setItem('link', link);
+      window.open('webofficesdk.html', '_blank');
+
+      setStatus(`操作成功
+  link: ${link}
+  
+  返回数据:
+  ${JSON.stringify(data, null, 2)}`);
+    }
+
+    async function handlePostAction(url) {
+      const fileId = getFileId();
+      const formData = new FormData(uploadForm);
+
+      const data = await requestJson(`${url}?file_id=${encodeURIComponent(fileId)}`, {
+        method: 'POST',
+        body: formData
+      });
+
+      latestDownloadId = data?.data?.download_id || '';
+      updateSideInfo();
+
+      setStatus(`处理成功
+  接口: ${url}
+  返回数据:
+  ${JSON.stringify(data, null, 2)}`);
+
+      openModal();
+    }
+
+    uploadForm.addEventListener('submit', async function (event) {
+      event.preventDefault();
+
+      try {
+        const formData = new FormData(uploadForm);
+        const data = await requestJson('/api/upload', {
+          method: 'POST',
+          body: formData
+        });
+
+        setStatus(`上传成功
+  返回数据:
+  ${JSON.stringify(data, null, 2)}`);
+      } catch (error) {
+        console.error(error);
+        setStatus(`上传失败: ${error.message}`, true);
+      }
+    });
+
+    document.getElementById('edit').addEventListener('click', async function () {
+      try {
+        const fileId = getFileId();
+        if (!fileId) throw new Error('请先输入 file_id');
+        await handleOpenSdk(`/edithtml?file_id=${encodeURIComponent(fileId)}`);
+      } catch (error) {
+        console.error(error);
+        setStatus(`编辑链接获取失败: ${error.message}`, true);
+      }
+    });
+
+    document.getElementById('preview').addEventListener('click', async function () {
+      try {
+        const fileId = getFileId();
+        const isLocalFile = document.getElementById('isLocalFile').value.trim();
+        if (!fileId) throw new Error('请先输入 file_id');
+
+        await handleOpenSdk(
+          `/previewhtml?file_id=${encodeURIComponent(fileId)}&bool=${encodeURIComponent(isLocalFile)}`
+        );
+      } catch (error) {
+        console.error(error);
+        setStatus(`预览链接获取失败: ${error.message}`, true);
+      }
+    });
+
+    document.getElementById('openConvertModal').addEventListener('click', function () {
+      openModal();
+    });
+
+    document.getElementById('closeModal').addEventListener('click', closeModal);
+    modalMask.addEventListener('click', closeModal);
+
+    document.getElementById('convert').addEventListener('click', async function () {
+      try {
+        const fileId = getFileId();
+        if (!fileId) throw new Error('请先输入 file_id');
+        await handlePostAction('/convert');
+      } catch (error) {
+        console.error(error);
+        setStatus(`格式转换失败: ${error.message}`, true);
+      }
+    });
+
+    document.getElementById('operate').addEventListener('click', async function () {
+      try {
+        const fileId = getFileId();
+        if (!fileId) throw new Error('请先输入 file_id');
+        await handlePostAction('/operate');
+      } catch (error) {
+        console.error(error);
+        setStatus(`添加水印失败: ${error.message}`, true);
+      }
+    });
+
+    document.getElementById('wrapheader').addEventListener('click', async function () {
+      try {
+        const fileId = getFileId();
+        if (!fileId) throw new Error('请先输入 file_id');
+        await handlePostAction('/wrapheader');
+      } catch (error) {
+        console.error(error);
+        setStatus(`书签套用失败: ${error.message}`, true);
+      }
+    });
+
+    document.getElementById('convertpreviewone').addEventListener('click', async function () {
+      try {
+        const fileId = getFileId();
+        const convertfile = document.getElementById('convertfile').value.trim();
+        const bool = document.getElementById('isLocalFile').value.trim();
+        const type = document.getElementById('type').value;
+        const format = document.getElementById('format').value.trim();
+
+        if (!fileId) {
+          throw new Error('请先输入 file_id');
+        }
+
+        if (!latestDownloadId) {
+          throw new Error('还没有可用的 download_id，请先执行转换或处理');
+        }
+
+        const url =
+          `/previewhtml?file_id=${encodeURIComponent(fileId)}` +
+          `&download_id=${encodeURIComponent(latestDownloadId)}` +
+          `&convertfile=${encodeURIComponent(convertfile)}` +
+          `&bool=${encodeURIComponent(bool)}` +
+          `&type=${encodeURIComponent(type)}` +
+          `&format=${encodeURIComponent(format)}`;
+
+        const data = await requestJson(url, { method: 'GET' });
+        const link = data?.data?.link;
+
+        if (!link) {
+          throw new Error('后端未返回预览 link');
+        }
+
+        latestPreviewLink = link;
+        updateSideInfo();
+
+        window.open(link, '_blank');
+
+        setStatus(`预览成功
+  link: ${link}
+  
+  返回数据:
+  ${JSON.stringify(data, null, 2)}`);
+      } catch (error) {
+        console.error(error);
+        setStatus(`转换结果预览失败: ${error.message}`, true);
+      }
+    });
+
+    updateSideInfo();
+  </script>
+</body>
+
+</html>
